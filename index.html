@@ -119,7 +119,6 @@
         outline-offset: 4px;
       }
       section {
-        --p: 0.5;
         min-height: 100vh;
         display: grid;
         grid-template-columns: 1fr 1fr;
@@ -142,8 +141,7 @@
         inset: 15%;
         border-radius: 50%;
         box-shadow: inset -35px -25px 50px #0008;
-        transform: rotate(calc(var(--p) * 140deg))
-          scale(calc(0.7 + var(--p) * 0.5));
+        transform: scale(0.95);
       }
       .earth {
         background: radial-gradient(
@@ -176,7 +174,6 @@
       .orbit {
         position: absolute;
         inset: 0;
-        transform: rotate(calc(var(--p) * 360deg));
       }
       .orbit b {
         position: absolute;
@@ -204,26 +201,7 @@
           sans-serif;
         white-space: nowrap;
         opacity: 0.07;
-        transform: translateX(calc(var(--p) * -40%));
         pointer-events: none;
-      }
-      .js .reveal {
-        opacity: 0;
-        transform: translateX(-60px);
-        transition: 0.7s ease;
-      }
-      .js section:nth-of-type(even) .reveal {
-        transform: translateX(60px);
-      }
-      .js .reveal.show {
-        opacity: 1;
-        transform: none;
-      }
-      .facts li:nth-child(2) {
-        transition-delay: 0.15s;
-      }
-      .facts li:nth-child(3) {
-        transition-delay: 0.3s;
       }
       #bar {
         position: fixed;
@@ -264,13 +242,95 @@
         html {
           scroll-behavior: auto;
         }
-        .js .reveal {
-          opacity: 1;
-          transform: none;
-          transition: none;
+      }
+
+      /* Scroll-driven animations */
+      @supports (animation-timeline: view()) {
+        @media (prefers-reduced-motion: no-preference) {
+          section {
+            view-timeline-name: --section;
+          }
+          .planet {
+            animation: spin linear both;
+            animation-timeline: --section;
+          }
+          .orbit {
+            animation: orbit linear both;
+            animation-timeline: --section;
+          }
+          .big {
+            animation: drift-title linear both;
+            animation-timeline: --section;
+          }
+          .reveal {
+            --from: -60px;
+            animation: slide-in linear both;
+            animation-timeline: view();
+            animation-range: entry 0% cover 25%;
+          }
+          section:nth-of-type(even) .reveal {
+            --from: 60px;
+          }
+          .facts li:nth-child(2) {
+            animation-range: entry 0% cover 30%;
+          }
+          .facts li:nth-child(3) {
+            animation-range: entry 0% cover 35%;
+          }
+          #bar {
+            animation: grow linear both;
+            animation-timeline: scroll(root);
+          }
+          #rocket {
+            animation: fly linear both;
+            animation-timeline: scroll(root);
+          }
+          .stars i {
+            animation: parallax linear both;
+            animation-timeline: scroll(root);
+          }
         }
-        #rocket {
-          display: none;
+      }
+      @keyframes spin {
+        from {
+          transform: rotate(0deg) scale(0.7);
+        }
+        to {
+          transform: rotate(140deg) scale(1.2);
+        }
+      }
+      @keyframes orbit {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      @keyframes drift-title {
+        to {
+          transform: translateX(-40%);
+        }
+      }
+      @keyframes slide-in {
+        from {
+          opacity: 0;
+          transform: translateX(var(--from));
+        }
+      }
+      @keyframes grow {
+        to {
+          transform: scaleX(1);
+        }
+      }
+      @keyframes fly {
+        from {
+          transform: translateY(20px) rotate(135deg);
+        }
+        to {
+          transform: translateY(calc(100vh - 60px)) rotate(135deg);
+        }
+      }
+      @keyframes parallax {
+        to {
+          transform: translateY(var(--travel));
         }
       }
     </style>
@@ -349,86 +409,21 @@
     <footer><a href="#" id="top">Fly back to the top</a></footer>
 
     <script type="module">
-      const $ = (selector) => document.querySelector(selector);
-      const $$ = (selector) => [...document.querySelectorAll(selector)];
-      const clamp = (value, min = 0, max = 1) =>
-        Math.min(max, Math.max(min, value));
+      const container = document.querySelector(".stars");
 
-      const createStarfield = (container, count = 70) => {
-        const stars = Array.from({ length: count }, () => {
-          const el = document.createElement("i");
-          const size = 1 + Math.random() * 3;
-          Object.assign(el.style, {
-            width: `${size}px`,
-            height: `${size}px`,
-            left: `${Math.random() * 100}%`,
-          });
-          container.append(el);
-          return { el, y: Math.random() * 100, speed: size * 0.02 };
+      Array.from({ length: 120 }, () => {
+        const star = document.createElement("i");
+        const size = 1 + Math.random() * 3;
+        const travel = size * 50;
+        Object.assign(star.style, {
+          width: `${size}px`,
+          height: `${size}px`,
+          left: `${Math.random() * 100}%`,
+          top: `${Math.random() * (100 + travel)}vh`,
         });
-
-        return (offset) => {
-          for (const { el, y, speed } of stars) {
-            el.style.top = `${(((y - offset * speed) % 100) + 100) % 100}%`;
-          }
-        };
-      };
-
-      document.documentElement.classList.add("js");
-
-      const { matches: still } = matchMedia("(prefers-reduced-motion: reduce)");
-      const moveStars = createStarfield($(".stars"));
-      const sections = $$("section");
-      const bar = $("#bar");
-      const rocket = $("#rocket");
-
-      // Fade and slide text in as it enters the screen
-      const observer = new IntersectionObserver(
-        (entries) =>
-          entries.forEach(({ target, isIntersecting }) =>
-            target.classList.toggle("show", isIntersecting),
-          ),
-        { threshold: 0.2 },
-      );
-      $$(".reveal").forEach((el) => observer.observe(el));
-
-      // Move things according to scroll position
-      const update = () => {
-        const total = document.documentElement.scrollHeight - innerHeight;
-        const done = total > 0 ? clamp(scrollY / total) : 0;
-
-        bar.style.transform = `scaleX(${done})`;
-        rocket.style.transform = `translateY(${done * (innerHeight - 80) + 20}px) rotate(135deg)`;
-        moveStars(still ? 0 : scrollY);
-
-        if (still) return;
-
-        for (const section of sections) {
-          const { top, height } = section.getBoundingClientRect();
-          const progress = clamp((innerHeight - top) / (innerHeight + height));
-          section.style.setProperty("--p", progress.toFixed(3));
-        }
-      };
-
-      let waiting = false;
-      const requestUpdate = () => {
-        if (waiting) return;
-        waiting = true;
-        requestAnimationFrame(() => {
-          waiting = false;
-          update();
-        });
-      };
-
-      addEventListener("scroll", requestUpdate, { passive: true });
-      addEventListener("resize", requestUpdate);
-
-      $("#top").addEventListener("click", (event) => {
-        event.preventDefault();
-        scrollTo({ top: 0 });
+        star.style.setProperty("--travel", `-${travel}vh`);
+        container.append(star);
       });
-
-      update();
     </script>
   </body>
 </html>

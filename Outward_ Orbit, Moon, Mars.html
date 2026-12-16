@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Outward: Orbit, Moon, Mars</title>
+<meta name="claude:search" content="A three-section space landing page covering Earth orbit, the Moon and Mars. Scrolling moves a rocket, drifts the stars, turns the planets and reveals text. Built as a single page with plain CSS and JavaScript, with a parallax scrolling effect.">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Figtree:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef3ff;--ink:#141a3d;--soft:#465079;--star:#5563a8;--accent:#c2410c;
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d1030;--ink:#f1f3ff;--soft:#b4bce6;--star:#fff;--accent:#ffb04d;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0d1030;--ink:#f1f3ff;--soft:#b4bce6;--star:#fff;--accent:#ffb04d;color-scheme:dark}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;scroll-padding-top:env(safe-area-inset-top,0px)}
+body{background:var(--bg);color:var(--ink);font:1.1rem/1.6 Figtree,system-ui,sans-serif;overflow-x:hidden}
+h1,h2{font-family:Unbounded,system-ui,sans-serif;line-height:1.15}
+h1{font-size:clamp(2.2rem,8vw,5rem)}
+h2{font-size:clamp(1.8rem,5vw,3.2rem);margin-bottom:1rem}
+p{color:var(--soft);max-width:30rem}
+.stars{position:fixed;inset:0;pointer-events:none}
+.stars i{position:absolute;border-radius:50%;background:var(--star);opacity:.6}
+header{min-height:80vh;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:2rem;position:relative}
+header p{margin:1rem 0 2rem}
+a.btn{background:var(--accent);color:var(--bg);padding:.8rem 1.6rem;border-radius:99px;font-weight:600;text-decoration:none;transition:transform .2s}
+a.btn:hover{transform:scale(1.07)}
+a:focus-visible{outline:3px solid var(--ink);outline-offset:4px}
+section{--p:.5;min-height:100vh;display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:2rem;padding:4rem 8vw;position:relative}
+section:nth-of-type(even) .text{order:2}
+.scene{position:relative;aspect-ratio:1;width:min(100%,380px);justify-self:center}
+.planet{position:absolute;inset:15%;border-radius:50%;box-shadow:inset -35px -25px 50px #0008;transform:rotate(calc(var(--p)*140deg)) scale(calc(.7 + var(--p)*.5))}
+.earth{background:radial-gradient(circle at 30% 35%,#4cc46a 0 14%,transparent 15%),radial-gradient(circle at 68% 62%,#4cc46a 0 19%,transparent 20%),#2f7de1}
+.moon{background:radial-gradient(circle at 35% 30%,#8d8f9c 0 10%,transparent 11%),radial-gradient(circle at 65% 60%,#8d8f9c 0 15%,transparent 16%),radial-gradient(circle at 30% 72%,#8d8f9c 0 7%,transparent 8%),#c9cbd4}
+.mars{background:radial-gradient(circle at 60% 35%,#8f3418 0 16%,transparent 17%),radial-gradient(circle at 35% 65%,#8f3418 0 10%,transparent 11%),#d4602f}
+.orbit{position:absolute;inset:0;transform:rotate(calc(var(--p)*360deg))}
+.orbit b{position:absolute;top:0;left:50%;width:34px;height:12px;background:var(--accent);border-radius:3px}
+.facts{list-style:none;margin-top:1.5rem}
+.facts li{padding:.5rem 0;border-bottom:1px solid #8886}
+.big{position:absolute;bottom:2rem;left:0;font:700 14vw/1 Unbounded,sans-serif;white-space:nowrap;opacity:.07;transform:translateX(calc(var(--p)*-40%));pointer-events:none}
+.js .reveal{opacity:0;transform:translateX(-60px);transition:.7s ease}
+.js section:nth-of-type(even) .reveal{transform:translateX(60px)}
+.js .reveal.show{opacity:1;transform:none}
+.facts li:nth-child(2){transition-delay:.15s}.facts li:nth-child(3){transition-delay:.3s}
+#bar{position:fixed;top:env(safe-area-inset-top,0px);left:0;height:4px;width:100%;background:var(--accent);transform-origin:left;transform:scaleX(0);z-index:5}
+#rocket{position:fixed;right:1.5vw;top:0;font-size:2rem;z-index:4;pointer-events:none}
+footer{text-align:center;padding:4rem 1rem}
+footer a{color:var(--accent)}
+@media (max-width:700px){section{grid-template-columns:1fr;padding:4rem 2rem}section:nth-of-type(even) .text{order:0}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.js .reveal{opacity:1;transform:none;transition:none}#rocket{display:none}}
+</style>
+</head>
+<body>
+<div id="bar"></div>
+<div id="rocket" aria-hidden="true">🚀</div>
+<div class="stars" aria-hidden="true"></div>
+<main>
+<header>
+  <h1>How far will you go?</h1>
+  <p>Scroll to travel outward, from the space station to the red planet.</p>
+  <a class="btn" href="#orbit">Start the journey</a>
+</header>
+
+<section id="orbit">
+  <div class="text">
+    <h2 class="reveal">Earth orbit</h2>
+    <p class="reveal">The International Space Station circles us so fast that its crew sees about 16 sunrises a day.</p>
+    <ul class="facts"><li class="reveal">About 400 km up</li><li class="reveal">About 28,000 km/h</li><li class="reveal">One lap every 90 minutes or so</li></ul>
+  </div>
+  <div class="scene" aria-hidden="true"><div class="planet earth"></div><div class="orbit"><b></b></div></div>
+  <div class="big" aria-hidden="true">EARTH ORBIT</div>
+</section>
+
+<section id="moon">
+  <div class="text">
+    <h2 class="reveal">The Moon</h2>
+    <p class="reveal">Our closest neighbor, and so far the only other world people have walked on.</p>
+    <ul class="facts"><li class="reveal">About 384,400 km away</li><li class="reveal">12 people walked there, 1969 to 1972</li><li class="reveal">One sixth of Earth’s gravity</li></ul>
+  </div>
+  <div class="scene" aria-hidden="true"><div class="planet moon"></div></div>
+  <div class="big" aria-hidden="true">THE MOON</div>
+</section>
+
+<section id="mars">
+  <div class="text">
+    <h2 class="reveal">Mars</h2>
+    <p class="reveal">Robots are exploring it now. People may follow one day.</p>
+    <ul class="facts"><li class="reveal">A day lasts about 24 hours 37 minutes</li><li class="reveal">38% of Earth’s gravity</li><li class="reveal">Home to Olympus Mons, a giant volcano</li></ul>
+  </div>
+  <div class="scene" aria-hidden="true"><div class="planet mars"></div><div class="orbit"><b></b></div></div>
+  <div class="big" aria-hidden="true">MARS</div>
+</section>
+</main>
+<footer><a href="#" id="top">Fly back to the top</a></footer>
+
+<script>
+document.documentElement.classList.add('js');
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const box = document.querySelector('.stars');
+const stars = Array.from({length: 70}, () => {
+  const s = document.createElement('i');
+  const size = 1 + Math.random() * 3;
+  s.style.cssText = `width:${size}px;height:${size}px;left:${Math.random()*100}%`;
+  box.appendChild(s);
+  return {el: s, y: Math.random() * 100, speed: size * .02};
+});
+
+// Fade and slide text in as it enters the screen
+const io = new IntersectionObserver(entries => entries.forEach(e =>
+  e.target.classList.toggle('show', e.isIntersecting)), {threshold: .2});
+document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+
+// Move things according to scroll position
+const sections = document.querySelectorAll('section');
+const bar = document.getElementById('bar');
+const rocket = document.getElementById('rocket');
+let waiting = false;
+function update() {
+  waiting = false;
+  const total = document.documentElement.scrollHeight - innerHeight;
+  const done = total > 0 ? Math.min(1, scrollY / total) : 0;
+  bar.style.transform = `scaleX(${done})`;
+  rocket.style.transform = `translateY(${done * (innerHeight - 80) + 20}px) rotate(135deg)`;
+  stars.forEach(s => {
+    const y = ((s.y - (still ? 0 : scrollY * s.speed)) % 100 + 100) % 100;
+    s.el.style.top = y + '%';
+  });
+  if (still) return;
+  sections.forEach(sec => {
+    const r = sec.getBoundingClientRect();
+    const p = (innerHeight - r.top) / (innerHeight + r.height);
+    sec.style.setProperty('--p', Math.max(0, Math.min(1, p)).toFixed(3));
+  });
+}
+function request() { if (!waiting) { waiting = true; requestAnimationFrame(update); } }
+addEventListener('scroll', request, {passive: true});
+addEventListener('resize', request);
+document.getElementById('top').addEventListener('click', e => { e.preventDefault(); scrollTo({top: 0}); });
+update();
+</script>
+</body>
+</html>
